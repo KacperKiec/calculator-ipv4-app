@@ -15,6 +15,7 @@
   font-size: 14px;
   border: 1px solid #ccc;
   text-align: center;
+  cursor: pointer;
 }
 
 .dropdown-menu {
@@ -22,7 +23,8 @@
   width: 100%;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 150ms ease-in-out, transform 150ms ease-in-out;
+  transition: opacity 150ms ease-in-out,
+  transform 150ms ease-in-out;
   transform: translateY(-10px);
   z-index: 20;
   position: absolute;
@@ -40,21 +42,43 @@
   width: 100%;
   align-items: center;
   padding: 0;
-  margin: 10px 0 0 0;
+  margin: 10px 0 0;
 }
 
 .modes-list li {
-  background-color: #fff;
   list-style: none;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
   width: 100%;
-  text-align: center;
   margin: 0;
-  padding: 2px 0;
-  z-index: 20;
+  padding: 0;
 }
 
-.modes-list li:hover {
-  background-color: #cccccc;
+.mode-option {
+  display: block;
+  width: 100%;
+  background-color: #fff;
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+  text-align: center;
+  padding: 6px 0;
+  cursor: pointer;
 }
 
+.mode-option:hover {
+  background-color: #ccc;
+}
+
+.mode-option:focus-visible {
+  outline: 2px solid #333;
+  outline-offset: -2px;
+}
+
+.error-message {
+  color: #d32f2f;
+  text-align: center;
+  margin: 5px 0;
+}
+
+.loading-message {
+  text-align: center;
+  margin: 5px 0;
+}

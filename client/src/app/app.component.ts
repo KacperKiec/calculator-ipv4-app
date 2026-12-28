@@ -1,36 +1,53 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import {ToolListComponent} from "./tool-list/tool-list.component";
-import {ResultListComponent} from "./result-list/result-list.component";
-import {Subnet} from "./types/subnet";
-import {FormsModule} from "@angular/forms";
-import {ErrorViewComponent} from "./error-view/error-view.component";
+import { Component, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ToolListComponent } from './tool-list/tool-list.component';
+import { ResultListComponent } from './result-list/result-list.component';
+import { ErrorViewComponent } from './error-view/error-view.component';
+import { Subnet } from './types/subnet';
+
+interface MaskOption {
+  prefix: number;
+  address: string;
+}
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, ToolListComponent, ResultListComponent, FormsModule, ErrorViewComponent],
+  imports: [
+    FormsModule,
+    ToolListComponent,
+    ResultListComponent,
+    ErrorViewComponent
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent {
 
-  public address: string;
-  public mask: string;
+  public readonly title = 'calculatorTS';
 
-  @Input() result: Subnet[];
-  @Output() emitResult = new EventEmitter<Subnet[]>();
+  public address = signal('');
+  public mask = signal('');
 
-  title = 'calculatorTS';
+  public result = signal<Subnet[]>([]);
 
-  constructor() {
-    this.address = '';
-    this.mask = '';
-    this.result = [];
+  public readonly masks: MaskOption[] = Array.from(
+    { length: 30 },
+    (_, index) => {
+      const prefix = 30 - index;
+      return {prefix, address: this.prefixToMask(prefix)};
+    }
+  );
+
+  private prefixToMask(prefix: number): string {
+
+    return Array.from({ length: 4 }, (_, index) => {
+      const bits = Math.max(0, Math.min(8, prefix - index * 8));
+      return bits === 0 ? 0 : 256 - Math.pow(2, 8 - bits);
+    }).join('.');
   }
 
-  getResult(value: Subnet[]) {
-    this.result = value;
-    this.emitResult.emit(value);
+  public getResult(value: Subnet[]): void {
+    this.result.set(value);
   }
 }

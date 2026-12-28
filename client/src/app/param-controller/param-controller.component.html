@@ -1,1 +1,54 @@
-<div class="param-container"></div>
+<div class="param-container">
+
+  @if (isParam) {
+    <div class="input-bar">
+
+      <input
+        type="number"
+        [(ngModel)]="paramValue"
+        [placeholder]="paramPlaceholder"
+        min="1"
+        max="65534"
+        [class.invalid]="validationError"
+      />
+
+      <button type="button" (click)="confirmParam()">
+        Oblicz
+      </button>
+
+    </div>
+  }
+
+  @if (isOptimalParam) {
+    <div class="input-bar">
+
+      <input
+        type="number"
+        [(ngModel)]="subnetValue"
+        placeholder="Liczba hostów"
+        min="1"
+        max="65534"
+        [class.invalid]="validationError"
+      />
+
+      <button type="button" (click)="addSubnet()">
+        Dodaj
+      </button>
+
+    </div>
+
+    @if (subnetSizes.length > 0) {
+      <ul class="host-list">
+        @for (size of subnetSizes; track $index) {
+          <li class="host-list-element">
+            {{ size }} hostów
+          </li>
+        }
+      </ul>
+    }
+
+    <button type="button" class="confirm-button" (click)="confirmOptimalParam()">
+      Oblicz
+    </button>
+  }
+</div>

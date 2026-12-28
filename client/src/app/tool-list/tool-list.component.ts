@@ -2,36 +2,51 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
-  OnDestroy,
-  OnInit,
   Output,
-  ViewChild
+  ViewChild,
+  DestroyRef,
+  inject
 } from '@angular/core';
-import {NgFor} from "@angular/common";
-import {Subnet} from "../types/subnet";
-import {ApiService} from "../api-service/api.service";
-import {ParamControllerComponent} from "../param-controller/param-controller.component";
-import {ActionType} from "../types/action";
+import { Subnet } from '../types/subnet';
+import { ApiService } from '../api-service/api.service';
+import { ParamControllerComponent } from '../param-controller/param-controller.component';
+import { ActionType } from '../types/action';
+import { Observable, EMPTY } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+type ToolMode =
+  | 'Adres sieci'
+  | 'Adres rozgłoszeniowy'
+  | 'Podsieci ze względu na liczbę podsieci'
+  | 'Podsieci ze względu na liczbę hostów'
+  | 'Podsieci ze zmienną maską';
 
 @Component({
   selector: 'app-tool-list',
   standalone: true,
-  imports: [NgFor, ParamControllerComponent],
+  imports: [ParamControllerComponent],
   templateUrl: './tool-list.component.html',
   styleUrl: './tool-list.component.css'
 })
-export class ToolListComponent implements OnInit, OnDestroy {
+export class ToolListComponent {
 
-  @Input() address: string;
-  @Input() mask: string;
+  @Input() address = '';
+  @Input() mask = '';
 
   @Output() emitResult = new EventEmitter<Subnet[]>();
-  @ViewChild(ParamControllerComponent) paramController: ParamControllerComponent;
 
-  public dropdownStatus: boolean;
-  public modes: string[] = [
+  @ViewChild(ParamControllerComponent)
+  private paramController?: ParamControllerComponent;
+
+  public dropdownStatus = false;
+  public isLoading = false;
+  public addressInvalid = false;
+  public maskInvalid = false;
+
+  public readonly modes: ToolMode[] = [
     'Adres sieci',
     'Adres rozgłoszeniowy',
     'Podsieci ze względu na liczbę podsieci',
@@ -39,148 +54,135 @@ export class ToolListComponent implements OnInit, OnDestroy {
     'Podsieci ze zmienną maską'
   ];
 
-  constructor(private elementRef: ElementRef, private apiService: ApiService) {
-    this.address = '';
-    this.mask = '';
-    this.dropdownStatus = false;
-    this.paramController = new ParamControllerComponent();
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
-  ngOnInit() {
-    document.addEventListener('click', this.onClickOutside.bind(this));
-  }
+  constructor(
+    private apiService: ApiService,
+    private elementRef: ElementRef
+  ) {}
 
-  ngOnDestroy() {
-    document.removeEventListener('click', this.onClickOutside.bind(this));
-  }
-
-  onClickOutside(event: Event) {
+  @HostListener('document:click', ['$event'])
+  public onClickOutside(event: MouseEvent): void {
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.dropdownStatus = false;
     }
   }
 
-  toggleDropdown(){
+  @HostListener('document:keydown.escape')
+  public onEscape(): void {
+    this.dropdownStatus = false;
+  }
+
+  public toggleDropdown(): void {
     this.dropdownStatus = !this.dropdownStatus;
   }
 
-  selectFunction(mode: string) {
+  public selectFunction(mode: ToolMode): void {
     this.dropdownStatus = false;
 
-    if (!this.verifyAddress()) {
-      const inputFrame= document.querySelector('#address input') as HTMLElement;
-      if (inputFrame) {
-        inputFrame.style.border = '2px solid red';
-        inputFrame.style.backgroundColor = '#ffe6e6';
+    this.addressInvalid = !this.verifyAddress();
+    this.maskInvalid = !this.mask.trim();
 
-        alert('Podany adres ma nieprawidłowy format!');
-        return;
-      }
-    } else {
-      const inputFrame= document.querySelector('#address input') as HTMLElement;
-      inputFrame.style.border = '1px solid #ccc';
-      inputFrame.style.backgroundColor = '';
+    if (this.addressInvalid || this.maskInvalid) {
+      return;
     }
 
-    if (!this.mask) {
-      const maskFrame = document.querySelector('#mask select') as HTMLElement;
-      if (maskFrame) {
-        maskFrame.style.border = '2px solid red';
-        maskFrame.style.backgroundColor = '#ffe6e6';
+    this.paramController?.removeOptimalParam();
+    this.paramController?.removeParam();
 
-        alert('Podaj maskę adresu!');
-        return;
-      }
-    } else {
-      const maskFrame= document.querySelector('#mask select') as HTMLElement;
-      maskFrame.style.border = '1px solid #ccc';
-      maskFrame.style.backgroundColor = '';
-    }
+    switch (mode) {
+      case 'Adres sieci':
+        this.cleanResult();
+        this.runRequest(
+          this.apiService.getNetAddress(this.address, this.mask)
+        );
+        break;
 
+      case 'Adres rozgłoszeniowy':
+        this.cleanResult();
+        this.runRequest(
+          this.apiService.getBroadcastAddress(this.address, this.mask)
+        );
+        break;
 
-    if(mode === 'Adres sieci') {
-      this.paramController.removeOptimalParam();
-      this.paramController.removeParam();
+      case 'Podsieci ze względu na liczbę podsieci':
+        this.paramController?.addParam('Liczba podsieci');
+        break;
 
-      this.cleanResult();
+      case 'Podsieci ze względu na liczbę hostów':
+        this.paramController?.addParam('Liczba hostów');
+        break;
 
-      this.apiService.getNetAddress(this.address, this.mask)
-        .subscribe(subnet => {
-          this.emitResult.emit([subnet]);
-        });
-
-    } else if (mode === 'Adres rozgłoszeniowy') {
-      this.paramController.removeOptimalParam();
-      this.paramController.removeParam();
-
-      this.cleanResult();
-
-      this.apiService.getBroadcastAddress(this.address, this.mask)
-        .subscribe(subnet => {
-          this.emitResult.emit([subnet]);
-        });
-
-    } else if(mode === 'Podsieci ze względu na liczbę podsieci'){
-      this.paramController.removeOptimalParam();
-      this.paramController.removeParam();
-      this.paramController.addParam('Liczba podsieci');
-
-    } else if(mode === 'Podsieci ze względu na liczbę hostów') {
-      this.paramController.removeOptimalParam();
-      this.paramController.removeParam();
-      this.paramController.addParam('Liczba hostów');
-
-    } else if (mode === 'Podsieci ze zmienną maską') {
-      this.paramController.removeOptimalParam();
-      this.paramController.removeParam();
-      this.paramController.createOptimalParam();
-
+      case 'Podsieci ze zmienną maską':
+        this.paramController?.createOptimalParam();
+        break;
     }
   }
 
-  executeAction(params: [ActionType, number[]]) {
+  public executeAction(params: [ActionType, number[]]): void {
     this.cleanResult();
+    const [action, values] = params;
 
-    if (params[0] === 'hosts') {
-
-      this.apiService.getSubnetsHosts(this.address, this.mask, <number>params[1]?.[0])
-        .subscribe(subnet => {
-          this.emitResult.emit(subnet);
-        });
-    } else if (params[0] === 'nets') {
-
-      this.apiService.getSubnetsNets(this.address, this.mask, <number>params[1]?.[0])
-        .subscribe(subnet => {
-          this.emitResult.emit(subnet);
-        });
-    } else if (params[0] === 'optimal') {
-
-      this.apiService.getSubnetsOptimal(this.address, this.mask, <number[]>params[1])
-        .subscribe(subnet => {
-          this.emitResult.emit(subnet);
-        });
+    switch (action) {
+      case 'hosts':
+        this.runRequest(
+          this.apiService.getSubnetsHosts(
+            this.address,
+            this.mask,
+            values[0]
+          )
+        );
+        break;
+      case 'nets':
+        this.runRequest(
+          this.apiService.getSubnetsNets(
+            this.address,
+            this.mask,
+            values[0]
+          )
+        );
+        break;
+      case 'optimal':
+        this.runRequest(
+          this.apiService.getSubnetsOptimal(
+            this.address,
+            this.mask,
+            values
+          )
+        );
+        break;
     }
 
-    this.paramController.removeOptimalParam();
-    this.paramController.removeParam();
+    this.paramController?.removeOptimalParam();
+    this.paramController?.removeParam();
   }
 
-  verifyAddress(): boolean {
-    const addressTab: string[] = this.address.split('.');
+  private runRequest(
+    request: Observable<Subnet | Subnet[]>
+  ): void {
+    this.isLoading = true;
 
-    if (addressTab.length !== 4) return false;
+    request.pipe(
+      takeUntilDestroyed(this.destroyRef),
 
-    for (let part of addressTab) {
-      const temp = Number(part);
-      if (isNaN(temp) || temp < 0 || temp > 255) return false;
-    }
+      catchError(() => EMPTY),
 
-    return true;
+      finalize(() => {
+        this.isLoading = false;
+      })
+
+    ).subscribe(result => {
+      const subnets = Array.isArray(result) ? result : [result];
+      this.emitResult.emit(subnets);
+    });
   }
 
-  cleanResult() {
+  public verifyAddress(): boolean {
+    const ipv4Regex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+    return ipv4Regex.test(this.address.trim());
+  }
+
+  public cleanResult(): void {
     this.emitResult.emit([]);
   }
-
 }
-

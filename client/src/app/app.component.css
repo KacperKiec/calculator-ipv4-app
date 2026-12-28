@@ -1,36 +1,44 @@
-.main-container{
-  border: 1px black solid;
+.main-container {
+  border: 1px solid black;
   width: 40%;
-  height: 80%;
+  min-width: 350px;
   min-height: 600px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 40px auto auto;
+  margin: 40px auto;
   padding: 20px;
+  box-sizing: border-box;
 }
 
-.input-container{
+.title {
+  text-align: center;
+}
+
+.input-container {
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
   align-items: center;
+  width: 100%;
 }
 
-.input-data{
+.input-data {
   display: flex;
   flex-direction: row;
   align-items: center;
   width: 100%;
   padding: 20px;
   margin: 0;
+  box-sizing: border-box;
 }
 
-.input-element{
+.input-element {
   padding: 0 10px;
   height: 30px;
   width: 50%;
+  box-sizing: border-box;
 }
 
 .input-element select,
@@ -50,4 +58,22 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .main-container {
+    width: 95%;
+    min-width: unset;
+    margin: 20px auto;
+    padding: 15px;
+  }
+
+  .input-data {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .input-element {
+    width: 100%;
+  }
 }

@@ -1,11 +1,43 @@
 <div class="dropdown">
-  <button class="link" (click)="toggleDropdown()" >Wyznacz</button>
+  <button
+    type="button"
+    class="link"
+    (click)="toggleDropdown()"
+    [attr.aria-expanded]="dropdownStatus"
+    aria-haspopup="true"
+  >
+    Wyznacz
+  </button>
+
   <div class="dropdown-menu" [class.show]="dropdownStatus">
     <ul class="modes-list">
-      <li *ngFor="let mode of modes" (click)="selectFunction(mode)">
-        <label>{{mode}}</label>
-      </li>
+      @for (mode of modes; track mode) {
+        <li>
+          <button type="button" class="mode-option" (click)="selectFunction(mode)">
+            {{ mode }}
+          </button>
+        </li>
+      }
     </ul>
   </div>
 </div>
-<app-param-controller (confirmAction)="executeAction($event)"></app-param-controller>
+
+@if (addressInvalid) {
+  <p class="error-message">
+    Podany adres ma nieprawidłowy format!
+  </p>
+}
+
+@if (maskInvalid) {
+  <p class="error-message">
+    Podaj maskę adresu!
+  </p>
+}
+
+@if (isLoading) {
+  <p class="loading-message">
+    Trwa wykonywanie obliczeń...
+  </p>
+}
+
+<app-param-controller (confirmAction)="executeAction($event)"/>
