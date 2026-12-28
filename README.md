@@ -1,99 +1,51 @@
-**calculator-ipv4-app**
+# IPv4 Calculator
 
+A web application for performing IPv4 addressing and subnetting calculations. It provides tools for determining network and broadcast addresses, as well as dividing networks into subnets based on host or subnet requirements.
 
-calculator-ipv4-app is a private project created for educational purposes and as part of a portfolio. It is the first project where I used Angular. The application is designed for calculations related to IPv4 addressing.
+## Features
 
+- **Network Address Calculation** – Calculate the network address from an IPv4 address and subnet mask.
+- **Broadcast Address Calculation** – Determine the broadcast address for a given network.
+- **Subnetting by Network Count** – Divide an address range into a specified number of subnets.
+- **Subnetting by Host Count** – Calculate subnets based on the required number of hosts.
+- **Variable-Length Subnetting** – Generate subnets with different mask lengths based on individual host requirements.
 
-**Table of Contents**
-- Technologies
-- Installation
-- Running the Application
-- Project Structure
-- Author
+## Tech Stack
 
+| Area | Technologies |
+|---|---|
+| Frontend | Angular 18, TypeScript, HTML, CSS |
+| Backend | Java 21, Spring Boot 3 |
+| Containerization | Docker, Docker Compose |
 
-**Technologies**
+## Architecture
 
-The project uses the following technologies:
+The application consists of two main components:
 
-- Frontend:
-  - Angular
-  - TypeScript
-  - HTML
-  - CSS
-- Backend:
-  - Java
-  - Spring Boot
-- Others:
-  - Docker
+- **Client** – Angular frontend responsible for user input, selecting calculation modes, and displaying results.
+- **Server** – Spring Boot backend responsible for performing IPv4 addressing and subnetting calculations.
 
+The frontend communicates with the backend through HTTP requests.
 
-**Installation**
+## Getting Started
 
-To run the project locally, follow these steps:
+### Prerequisites
+
+- Docker and Docker Compose
+
+### Run with Docker Compose
 
 Clone the repository:
 
+```bash
 git clone https://github.com/KacperKiec/calculator-ipv4-app.git
-
 cd calculator-ipv4-app
+```
 
+Start the application:
 
-Prerequisites:
+```bash
+docker compose up --build
+```
 
-Ensure you have installed:
-
-- Node.js (with npm)
-- Angular CLI
-- Java Development Kit (JDK)
-- Docker
-
-
-**Running the Application**
-
-Run with Docker Compose:
-
-In the root directory of the project, there is a docker-compose.yml file. To start all services, run:
-
-docker-compose up
-
-This will launch the backend, frontend, and database in Docker containers.
-
-
-Manual Run:
-
-If you prefer running without Docker:
-
-- Backend:
-
-cd server
-
-./mvnw spring-boot:run
-
-The backend will be available at http://localhost:8080.
-
-
-- Frontend:
-
-cd client
-
-npm install
-
-ng serve
-
-The frontend will be available at http://localhost:4200.
-
-
-**Project Structure**
-
-client/ – Frontend source code (Angular).
-
-server/ – Backend source code (Spring Boot).
-
-docker-compose.yml – Docker Compose configuration file.
-
-
-**Author**
-This project was created by:
-
-Kacper Kieć
+The app will be available at `http://localhost:4200`.
